@@ -90,12 +90,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,6 +112,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -117,7 +120,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import vn.bdbp.sabanso.audio.PhaseNarrationSpeaker
 import vn.bdbp.sabanso.data.AppConfig
 import vn.bdbp.sabanso.model.MapBackgroundType
 import vn.bdbp.sabanso.model.PlacedSymbol
@@ -218,7 +224,13 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
         measureP2World = null
     }
 
-    // Play simulation loop
+    // Play simulation loop synced with offline Vietnamese TTS narration
+    val context = LocalContext.current
+    val speaker = remember { PhaseNarrationSpeaker(context) }
+    DisposableEffect(Unit) {
+        onDispose { speaker.shutdown() }
+    }
+
     val transitionAnim = remember { Animatable(0f) }
     LaunchedEffect(
         uiState.isPlaying,
@@ -227,22 +239,48 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
         scenario?.id
     ) {
         if (!uiState.isPlaying || scenario == null) {
+            speaker.stop()
             transitionAnim.snapTo(0f)
             return@LaunchedEffect
         }
-        if (uiState.currentPhaseIndex >= scenario.phases.lastIndex) {
-            delay(1000L)
-            vm.setPlaying(false)
-            return@LaunchedEffect
+
+        val activePhase = scenario.phases.getOrNull(uiState.currentPhaseIndex)
+        val narrationText = if (!uiState.isQuizCheckMode && activePhase != null) {
+            val body = activePhase.narration.trim()
+            val title = activePhase.title.trim()
+            when {
+                body.isNotEmpty() && body.startsWith("Giai đoạn", ignoreCase = true) -> body
+                body.isNotEmpty() && title.isNotEmpty() -> "$title. $body"
+                body.isNotEmpty() -> body
+                else -> title
+            }
+        } else {
+            ""
         }
-        transitionAnim.snapTo(0f)
-        val durationMs = (2600f / uiState.playbackSpeed).toInt().coerceAtLeast(500)
-        transitionAnim.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = durationMs, easing = LinearEasing)
-        )
-        delay((600f / uiState.playbackSpeed).toLong().coerceAtLeast(200L))
-        vm.selectPhase(uiState.currentPhaseIndex + 1)
+
+        coroutineScope {
+            val speakJob = launch {
+                if (narrationText.isNotBlank()) {
+                    speaker.speakAndWait(narrationText, uiState.playbackSpeed)
+                }
+            }
+
+            if (uiState.currentPhaseIndex >= scenario.phases.lastIndex) {
+                speakJob.join()
+                delay(650L)
+                vm.setPlaying(false)
+            } else {
+                transitionAnim.snapTo(0f)
+                val durationMs = (2600f / uiState.playbackSpeed).toInt().coerceAtLeast(500)
+                transitionAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = durationMs, easing = LinearEasing)
+                )
+                speakJob.join()
+                delay((450f / uiState.playbackSpeed).toLong().coerceAtLeast(180L))
+                vm.selectPhase(uiState.currentPhaseIndex + 1)
+            }
+        }
     }
 
     // Radar pulse animation
@@ -599,41 +637,49 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                     canvasSize.height / 2f + pan.y - (AppConfig.WORLD_HEIGHT * totalScale) / 2f
                 )
 
-                fun screenToWorld(screen: Offset): Offset {
-                    return if (totalScale <= 0f) Offset.Zero
-                    else (screen - worldOriginOnScreen) / totalScale
+                val latestUiState by rememberUpdatedState(uiState)
+                val latestCanvasSize by rememberUpdatedState(canvasSize)
+                val latestZoom by rememberUpdatedState(zoom)
+                val latestPan by rememberUpdatedState(pan)
+
+                fun screenToWorldLatest(screen: Offset): Offset {
+                    val cSize = latestCanvasSize
+                    if (cSize.width <= 0 || cSize.height <= 0) return Offset.Zero
+                    val bScale = min(
+                        cSize.width / AppConfig.WORLD_WIDTH,
+                        cSize.height / AppConfig.WORLD_HEIGHT
+                    )
+                    val tScale = bScale * latestZoom
+                    if (tScale <= 0f) return Offset.Zero
+                    val origin = Offset(
+                        cSize.width / 2f + latestPan.x - (AppConfig.WORLD_WIDTH * tScale) / 2f,
+                        cSize.height / 2f + latestPan.y - (AppConfig.WORLD_HEIGHT * tScale) / 2f
+                    )
+                    return (screen - origin) / tScale
                 }
 
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
                         .onSizeChanged { canvasSize = it }
-                        .pointerInput(
-                            uiState.toolMode,
-                            uiState.isPlaying,
-                            uiState.selectedSymbolType,
-                            uiState.currentPhaseIndex,
-                            scenario?.id,
-                            canvasSize,
-                            zoom,
-                            pan
-                        ) {
+                        .pointerInput(Unit) {
                             awaitEachGesture {
                                 val firstDown = awaitFirstDown(requireUnconsumed = false)
                                 val downScreenPos = firstDown.position
-                                val downWorldPos = screenToWorld(downScreenPos)
+                                val downWorldPos = screenToWorldLatest(downScreenPos)
 
                                 var draggingSymbolId: String? = null
                                 var isMoved = false
                                 var isMultiTouch = false
 
-                                val curPhase = uiState.currentScenario?.phases
-                                    ?.getOrNull(uiState.currentPhaseIndex)
+                                val stDown = latestUiState
+                                val curPhase = stDown.currentScenario?.phases
+                                    ?.getOrNull(stDown.currentPhaseIndex)
 
-                                if (!uiState.isPlaying) {
-                                    when (uiState.toolMode) {
+                                if (!stDown.isPlaying) {
+                                    when (stDown.toolMode) {
                                         ToolMode.VIEW_PAN -> {
-                                            val hitRadius = 48f / zoom.coerceAtLeast(0.7f)
+                                            val hitRadius = 48f / latestZoom.coerceAtLeast(0.7f)
                                             val hit = curPhase?.symbols?.minByOrNull { sym ->
                                                 hypot(sym.x - downWorldPos.x, sym.y - downWorldPos.y)
                                             }?.takeIf { sym ->
@@ -662,6 +708,7 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                 do {
                                     val event = awaitPointerEvent()
                                     val activePointers = event.changes.count { it.pressed }
+                                    val stNow = latestUiState
 
                                     if (activePointers >= 2) {
                                         isMultiTouch = true
@@ -673,15 +720,16 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                         val panChange = event.calculatePan()
                                         val centroid = event.calculateCentroid(useCurrent = false)
 
-                                        val oldZoom = zoom
+                                        val oldZoom = latestZoom
                                         val newZoom = (oldZoom * zoomChange).coerceIn(0.5f, 10.0f)
                                         val zoomFactor = newZoom / oldZoom
 
+                                        val cSize = latestCanvasSize
                                         val centerOffset = centroid - Offset(
-                                            canvasSize.width / 2f,
-                                            canvasSize.height / 2f
+                                            cSize.width / 2f,
+                                            cSize.height / 2f
                                         )
-                                        pan = (pan - centerOffset) * zoomFactor + centerOffset + panChange
+                                        pan = (latestPan - centerOffset) * zoomFactor + centerOffset + panChange
                                         zoom = newZoom
 
                                         event.changes.forEach { if (it.positionChanged()) it.consume() }
@@ -695,10 +743,10 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                         ) {
                                             isMoved = true
                                         }
-                                        val curWorld = screenToWorld(change.position)
+                                        val curWorld = screenToWorldLatest(change.position)
 
-                                        if (uiState.isPlaying || uiState.toolMode == ToolMode.VIEW_PAN) {
-                                            if (!uiState.isPlaying && draggingSymbolId != null) {
+                                        if (stNow.isPlaying || stNow.toolMode == ToolMode.VIEW_PAN) {
+                                            if (!stNow.isPlaying && draggingSymbolId != null) {
                                                 if (isMoved) {
                                                     vm.moveSymbol(
                                                         draggingSymbolId!!,
@@ -707,14 +755,14 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                                     )
                                                 }
                                             } else {
-                                                pan += deltaScreen
+                                                pan = latestPan + deltaScreen
                                             }
                                             change.consume()
                                         } else {
-                                            when (uiState.toolMode) {
+                                            when (stNow.toolMode) {
                                                 ToolMode.PLACE_SYMBOL -> {
                                                     if (isMoved) {
-                                                        pan += deltaScreen
+                                                        pan = latestPan + deltaScreen
                                                     }
                                                     change.consume()
                                                 }
@@ -735,15 +783,15 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                                     measureP2World = curWorld
                                                     change.consume()
                                                 }
-                                                else -> Unit
+                                                ToolMode.VIEW_PAN -> Unit
                                             }
                                         }
                                     }
                                 } while (event.changes.any { it.pressed })
 
-                                // Gesture ended
-                                if (!isMultiTouch && !uiState.isPlaying) {
-                                    when (uiState.toolMode) {
+                                val stEnd = latestUiState
+                                if (!isMultiTouch && !stEnd.isPlaying) {
+                                    when (stEnd.toolMode) {
                                         ToolMode.VIEW_PAN -> {
                                             if (!isMoved) {
                                                 vm.selectSymbol(draggingSymbolId)

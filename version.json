@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
-  "buildNumber": 3,
-  "apkUrl": "https://github.com/truong787833/SaBanChienThuatBDBP/releases/download/v1.2.0/SaBanChienThuatBDBP-v1.2.0.apk",
-  "releaseNotes": "Nâng cấp v1.2.0: Phóng to bản đồ tối đa 1000% (10x) kèm cụm nút + / - / 100% nổi trên sa bàn; tự động thu gọn kích thước ký hiệu khi phóng to để chấm chuẩn từng mét mà không bị che bản đồ; cho phép trượt bản đồ 1 ngón ngay khi đang ở chế độ Đặt ký hiệu; nâng mức tải bản đồ Offline lên Z18 và sửa độ tương phản chữ thanh dưới."
+  "version": "1.3.0",
+  "buildNumber": 4,
+  "apkUrl": "https://github.com/truong787833/SaBanChienThuatBDBP/releases/download/v1.3.0/SaBanChienThuatBDBP-v1.3.0.apk",
+  "releaseNotes": "Nâng cấp v1.3.0: Tự động đọc thuyết minh tiếng Việt (Text-to-Speech ngoại tuyến) khi bấm Phát, đồng bộ từng giai đoạn như video báo cáo tác chiến."
 }
