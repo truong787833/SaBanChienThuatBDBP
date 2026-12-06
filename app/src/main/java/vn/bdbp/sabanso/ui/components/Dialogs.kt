@@ -141,7 +141,9 @@ fun SymbolEditDialog(
 @Composable
 fun PhaseNarrationDialog(
     phase: ScenarioPhase,
+    canDelete: Boolean,
     onSave: (String, String) -> Unit,
+    onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var title by remember(phase.id) { mutableStateOf(phase.title) }
@@ -162,11 +164,22 @@ fun PhaseNarrationDialog(
                 OutlinedTextField(
                     value = narration,
                     onValueChange = { narration = it },
-                    label = { Text("Lời thuyết minh hiển thị khi trình diễn") },
+                    label = { Text("Lời thuyết minh hiển thị & đọc tự động") },
                     minLines = 3,
                     maxLines = 5,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (canDelete) {
+                    OutlinedButton(
+                        onClick = onDelete,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFC62828)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Xóa giai đoạn này")
+                    }
+                }
             }
         },
         confirmButton = {

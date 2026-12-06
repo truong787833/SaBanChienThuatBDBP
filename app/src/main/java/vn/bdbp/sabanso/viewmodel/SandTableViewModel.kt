@@ -365,6 +365,27 @@ class SandTableViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun deleteCurrentPhase() {
+        val state = _uiState.value
+        val scn = state.currentScenario ?: return
+        if (scn.phases.size <= 1) {
+            showBanner("Phương án phải có ít nhất 1 giai đoạn.")
+            return
+        }
+        val idx = state.currentPhaseIndex.coerceIn(0, scn.phases.lastIndex)
+        val newPhases = scn.phases.toMutableList().apply { removeAt(idx) }
+        val updated = scn.copy(phases = newPhases)
+        saveAndUpdateScenario(updated)
+        val newIdx = idx.coerceAtMost(newPhases.lastIndex)
+        _uiState.update {
+            it.copy(
+                currentPhaseIndex = newIdx,
+                selectedSymbolId = null,
+                bannerMessage = "Đã xóa giai đoạn ${idx + 1}."
+            )
+        }
+    }
+
     fun setPlaying(playing: Boolean) {
         _uiState.update { it.copy(isPlaying = playing, selectedSymbolId = null) }
     }

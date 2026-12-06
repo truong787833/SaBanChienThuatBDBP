@@ -1278,8 +1278,13 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
     if (uiState.showPhaseEditDialog && currentPhase != null) {
         PhaseNarrationDialog(
             phase = currentPhase,
+            canDelete = phases.size > 1,
             onSave = { title, narration ->
                 vm.updateCurrentPhaseNarration(title, narration)
+                vm.setDialogVisibility(phaseEdit = false)
+            },
+            onDelete = {
+                vm.deleteCurrentPhase()
                 vm.setDialogVisibility(phaseEdit = false)
             },
             onDismiss = { vm.setDialogVisibility(phaseEdit = false) }

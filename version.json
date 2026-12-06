@@ -1,6 +1,6 @@
 {
-  "version": "1.3.0",
-  "buildNumber": 4,
-  "apkUrl": "https://github.com/truong787833/SaBanChienThuatBDBP/releases/download/v1.3.0/SaBanChienThuatBDBP-v1.3.0.apk",
-  "releaseNotes": "Nâng cấp v1.3.0: Tự động đọc thuyết minh tiếng Việt (Text-to-Speech ngoại tuyến) khi bấm Phát, đồng bộ từng giai đoạn như video báo cáo tác chiến."
+  "version": "1.3.1",
+  "buildNumber": 5,
+  "apkUrl": "https://github.com/truong787833/SaBanChienThuatBDBP/releases/download/v1.3.1/SaBanChienThuatBDBP-v1.3.1.apk",
+  "releaseNotes": "Nâng cấp v1.3.1: Bổ sung nút Xóa giai đoạn ngay trong hộp thoại Chỉnh sửa giai đoạn (bấm cây bút ở thanh dưới) khi lỡ tạo dư GĐ."
 }
