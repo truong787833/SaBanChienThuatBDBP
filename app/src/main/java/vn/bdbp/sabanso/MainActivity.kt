@@ -127,8 +127,10 @@ import vn.bdbp.sabanso.model.ToolMode
 import vn.bdbp.sabanso.ui.canvas.MapRenderer
 import vn.bdbp.sabanso.ui.canvas.SymbolRenderer
 import vn.bdbp.sabanso.ui.components.MapSettingsDialog
+import vn.bdbp.sabanso.ui.components.OfflineMapDownloadDialog
 import vn.bdbp.sabanso.ui.components.OtaDialog
 import vn.bdbp.sabanso.ui.components.PhaseNarrationDialog
+import vn.bdbp.sabanso.ui.components.ScaleCalibrationDialog
 import vn.bdbp.sabanso.ui.components.ScenariosDialog
 import vn.bdbp.sabanso.ui.components.SymbolEditDialog
 import vn.bdbp.sabanso.ui.theme.MilitaryGreenDark
@@ -201,6 +203,7 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
     var circleEdgeWorld by remember { mutableStateOf<Offset?>(null) }
     var measureP1World by remember { mutableStateOf<Offset?>(null) }
     var measureP2World by remember { mutableStateOf<Offset?>(null) }
+    var calibrationWorldDistForDialog by remember { mutableStateOf<Float?>(null) }
 
     var editingSymbol by remember { mutableStateOf<PlacedSymbol?>(null) }
 
@@ -387,6 +390,36 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                         AssistChip(
                             onClick = { vm.toggleQuizCheckMode() },
                             label = { Text("Tắt KT", fontSize = 11.sp) }
+                        )
+                    }
+                }
+            }
+
+            // Scale Calibration Banner
+            AnimatedVisibility(visible = uiState.toolMode == ToolMode.CALIBRATE_SCALE && !uiState.isFullscreen) {
+                Surface(
+                    color = Color(0xFFE3F2FD),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "CHUẨN HÓA TỶ LỆ: Kéo 1 đường nối 2 điểm đã biết khoảng cách thực tế trên ảnh",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TargetBlue,
+                            modifier = Modifier.weight(1f)
+                        )
+                        AssistChip(
+                            onClick = {
+                                measureP1World = null
+                                measureP2World = null
+                                vm.setToolMode(ToolMode.VIEW_PAN)
+                            },
+                            label = { Text("Hủy", fontSize = 11.sp) }
                         )
                     }
                 }
@@ -615,7 +648,7 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                             circleCenterWorld = downWorldPos
                                             circleEdgeWorld = downWorldPos
                                         }
-                                        ToolMode.MEASURE -> {
+                                        ToolMode.MEASURE, ToolMode.CALIBRATE_SCALE -> {
                                             measureP1World = downWorldPos
                                             measureP2World = downWorldPos
                                         }
@@ -689,7 +722,7 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                                     circleEdgeWorld = curWorld
                                                     change.consume()
                                                 }
-                                                ToolMode.MEASURE -> {
+                                                ToolMode.MEASURE, ToolMode.CALIBRATE_SCALE -> {
                                                     measureP2World = curWorld
                                                     change.consume()
                                                 }
@@ -733,6 +766,16 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                             circleEdgeWorld = null
                                         }
                                         ToolMode.MEASURE -> Unit
+                                        ToolMode.CALIBRATE_SCALE -> {
+                                            val p1 = measureP1World
+                                            val p2 = measureP2World
+                                            if (p1 != null && p2 != null) {
+                                                val dist = hypot(p2.x - p1.x, p2.y - p1.y)
+                                                if (dist > 15f) {
+                                                    calibrationWorldDistForDialog = dist
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1162,7 +1205,43 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                 vm.setDialogVisibility(mapSettings = false)
                 pickMapLauncher.launch("image/*")
             },
+            onOpenOfflineDownloader = {
+                vm.setDialogVisibility(mapSettings = false, offlineMap = true)
+            },
+            onStartScaleCalibration = {
+                vm.setDialogVisibility(mapSettings = false)
+                measureP1World = null
+                measureP2World = null
+                vm.setToolMode(ToolMode.CALIBRATE_SCALE)
+            },
             onDismiss = { vm.setDialogVisibility(mapSettings = false) }
+        )
+    }
+
+    if (uiState.showOfflineMapDialog) {
+        OfflineMapDownloadDialog(
+            onSaveOfflineMap = { patchBmp, realWidthMeters ->
+                vm.applyDownloadedMap(patchBmp, realWidthMeters)
+            },
+            onDismiss = { vm.setDialogVisibility(offlineMap = false) }
+        )
+    }
+
+    calibrationWorldDistForDialog?.let { worldDist ->
+        ScaleCalibrationDialog(
+            worldDistance = worldDist,
+            currentMapWidthMeters = scenario?.mapRealWidthMeters ?: 2000f,
+            onApply = { realMeters ->
+                vm.applyScaleCalibration(worldDist, realMeters)
+                calibrationWorldDistForDialog = null
+                measureP1World = null
+                measureP2World = null
+            },
+            onDismiss = {
+                calibrationWorldDistForDialog = null
+                measureP1World = null
+                measureP2World = null
+            }
         )
     }
 

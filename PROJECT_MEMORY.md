@@ -20,3 +20,4 @@
   - Hoàn thiện `MainActivity.kt` (TopAppBar gọn kèm menu ⋮, thanh công cụ 5 chế độ, bảng 9 ký hiệu quân sự, Canvas Pan/Zoom 0.5x–4x, mô phỏng `Animatable` + vệt di chuyển + vòng radar, chế độ Kiểm tra, Toàn màn hình TV, lưu PNG, các hộp thoại Quản lý phương án / Bản đồ / Thuyết minh / OTA).
   - Build `assembleDebug` thành công (`BUILD SUCCESSFUL`), đóng gói `SaBanChienThuatBDBP-v1.0.0.apk` và kiểm thử giao diện thực tế trên máy ảo Android `HocLieuSo_Test`.
   - Phát hành mã nguồn & Release `v1.0.0` lên GitHub `https://github.com/truong787833/SaBanChienThuatBDBP`.
+  - **Nâng cấp v1.1.0:** Bổ sung `MapTileDownloader.kt` & `OfflineMapDownloadDialog` (tải trực tiếp bản đồ Địa hình OpenTopoMap, Ảnh Vệ tinh Esri, Hành chính OSM lưu Offline kèm tự tính chiều rộng mét chuẩn Web Mercator) và `ToolMode.CALIBRATE_SCALE` + `ScaleCalibrationDialog` (chấm 2 điểm trên ảnh bản đồ giấy/vệ tinh để tự chuẩn hóa tỷ lệ mét).

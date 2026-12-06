@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "buildNumber": 1,
-  "apkUrl": "https://github.com/truong787833/SaBanChienThuatBDBP/releases/download/v1.0.0/SaBanChienThuatBDBP-v1.0.0.apk",
-  "releaseNotes": "Phiên bản đầu tiên: Sa Bàn Chiến Thuật Số - BĐBP 100% ngoại tuyến với 2 bản đồ vector, kho ký hiệu quân sự, công cụ vẽ & đo khoảng cách, kịch bản động theo giai đoạn, 2 phương án mẫu và xuất ảnh PNG."
+  "version": "1.1.0",
+  "buildNumber": 2,
+  "apkUrl": "https://github.com/truong787833/SaBanChienThuatBDBP/releases/download/v1.1.0/SaBanChienThuatBDBP-v1.1.0.apk",
+  "releaseNotes": "Nâng cấp v1.1.0: Bổ sung Trình tải bản đồ Địa hình (đường bình độ OpenTopoMap), Ảnh Vệ tinh (Esri) & Hành chính (OSM) lưu Offline kèm tự tính mét thực tế; Công cụ Chuẩn hóa tỷ lệ bằng 2 điểm trên ảnh bản đồ giấy/vệ tinh."
 }

@@ -34,7 +34,8 @@ enum class ToolMode(val label: String) {
     PLACE_SYMBOL("Đặt ký hiệu"),
     DRAW_ARROW("Vẽ mũi tên"),
     DRAW_CIRCLE("Vẽ vùng / Vòng vây"),
-    MEASURE("Đo khoảng cách")
+    MEASURE("Đo khoảng cách"),
+    CALIBRATE_SCALE("Chuẩn hóa tỷ lệ")
 }
 
 data class PlacedSymbol(

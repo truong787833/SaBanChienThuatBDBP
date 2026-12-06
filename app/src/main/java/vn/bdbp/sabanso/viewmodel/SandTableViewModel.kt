@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import vn.bdbp.sabanso.data.AppConfig
+import vn.bdbp.sabanso.data.MapTileDownloader
 import vn.bdbp.sabanso.data.ScenarioRepository
 import vn.bdbp.sabanso.model.MapBackgroundType
 import vn.bdbp.sabanso.model.OtaCheckState
@@ -59,6 +60,7 @@ data class SandTableUiState(
     val isQuizCheckMode: Boolean = false,
     val showScenariosDialog: Boolean = false,
     val showMapSettingsDialog: Boolean = false,
+    val showOfflineMapDialog: Boolean = false,
     val showPhaseEditDialog: Boolean = false,
     val showOtaDialog: Boolean = false,
     val otaUrlText: String = AppConfig.DEFAULT_OTA_VERSION_URL,
@@ -387,6 +389,36 @@ class SandTableViewModel(application: Application) : AndroidViewModel(applicatio
         saveAndUpdateScenario(updated)
     }
 
+    fun applyDownloadedMap(patchBitmap: Bitmap, realWidthMeters: Float) {
+        MapTileDownloader.savePatchToCustomMaps(getApplication(), patchBitmap).onSuccess { fileName ->
+            val scn = _uiState.value.currentScenario ?: return@onSuccess
+            val updated = scn.copy(
+                mapType = MapBackgroundType.CUSTOM_IMAGE,
+                customMapFileName = fileName,
+                mapRealWidthMeters = realWidthMeters.coerceIn(100f, 100000f)
+            )
+            saveAndUpdateScenario(updated)
+            loadCustomMapBitmap(fileName)
+            _uiState.update { it.copy(showOfflineMapDialog = false) }
+            showBanner("Đã lưu bản đồ địa hình Offline (rộng ${realWidthMeters.toInt()} m).")
+        }.onFailure { err ->
+            showBanner("Lỗi lưu bản đồ Offline: ${err.message}")
+        }
+    }
+
+    fun applyScaleCalibration(worldDistance: Float, realMeters: Float) {
+        if (worldDistance <= 5f || realMeters <= 0f) {
+            showBanner("Khoảng cách chấm điểm hoặc số mét không hợp lệ.")
+            return
+        }
+        val scn = _uiState.value.currentScenario ?: return
+        val newWidth = (AppConfig.WORLD_WIDTH * realMeters / worldDistance).coerceIn(100f, 100000f)
+        val updated = scn.copy(mapRealWidthMeters = newWidth)
+        saveAndUpdateScenario(updated)
+        _uiState.update { it.copy(toolMode = ToolMode.VIEW_PAN) }
+        showBanner("Đã chuẩn hóa tỷ lệ bản đồ: chiều rộng = ${newWidth.toInt()} m")
+    }
+
     fun importCustomMapImage(uri: Uri) {
         ScenarioRepository.importMapImage(getApplication(), uri).onSuccess { fileName ->
             val scn = _uiState.value.currentScenario ?: return@onSuccess
@@ -491,6 +523,7 @@ class SandTableViewModel(application: Application) : AndroidViewModel(applicatio
     fun setDialogVisibility(
         scenarios: Boolean? = null,
         mapSettings: Boolean? = null,
+        offlineMap: Boolean? = null,
         phaseEdit: Boolean? = null,
         ota: Boolean? = null
     ) {
@@ -498,6 +531,7 @@ class SandTableViewModel(application: Application) : AndroidViewModel(applicatio
             it.copy(
                 showScenariosDialog = scenarios ?: it.showScenariosDialog,
                 showMapSettingsDialog = mapSettings ?: it.showMapSettingsDialog,
+                showOfflineMapDialog = offlineMap ?: it.showOfflineMapDialog,
                 showPhaseEditDialog = phaseEdit ?: it.showPhaseEditDialog,
                 showOtaDialog = ota ?: it.showOtaDialog,
                 otaCheckState = if (ota == true) OtaCheckState.Idle else it.otaCheckState
