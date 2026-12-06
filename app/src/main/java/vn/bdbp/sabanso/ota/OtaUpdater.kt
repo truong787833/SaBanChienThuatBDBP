@@ -34,7 +34,10 @@ object OtaUpdater {
     suspend fun checkForUpdate(versionJsonUrl: String): Result<vn.bdbp.sabanso.model.OtaReleaseInfo?> =
         withContext(Dispatchers.IO) {
             try {
-                val conn = (URL(versionJsonUrl.trim()).openConnection() as HttpURLConnection).apply {
+                val rawUrl = versionJsonUrl.trim()
+                val sep = if ("?" in rawUrl) "&" else "?"
+                val noCacheUrl = "$rawUrl${sep}t=${System.currentTimeMillis()}"
+                val conn = (URL(noCacheUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8000
                     readTimeout = 8000
                     requestMethod = "GET"

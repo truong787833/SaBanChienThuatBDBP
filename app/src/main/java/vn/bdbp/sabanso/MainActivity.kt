@@ -66,6 +66,8 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -142,6 +144,7 @@ import vn.bdbp.sabanso.ui.theme.TargetBlue
 import vn.bdbp.sabanso.viewmodel.SandTableViewModel
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.pow
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -671,7 +674,7 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                         val centroid = event.calculateCentroid(useCurrent = false)
 
                                         val oldZoom = zoom
-                                        val newZoom = (oldZoom * zoomChange).coerceIn(0.5f, 4.0f)
+                                        val newZoom = (oldZoom * zoomChange).coerceIn(0.5f, 10.0f)
                                         val zoomFactor = newZoom / oldZoom
 
                                         val centerOffset = centroid - Offset(
@@ -709,6 +712,12 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                             change.consume()
                                         } else {
                                             when (uiState.toolMode) {
+                                                ToolMode.PLACE_SYMBOL -> {
+                                                    if (isMoved) {
+                                                        pan += deltaScreen
+                                                    }
+                                                    change.consume()
+                                                }
                                                 ToolMode.DRAW_ARROW -> {
                                                     val last = activeArrowPoints.lastOrNull()
                                                     val clampedX = curWorld.x.coerceIn(0f, AppConfig.WORLD_WIDTH)
@@ -802,6 +811,7 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                         )
 
                         val mapRealWidth = scenario?.mapRealWidthMeters ?: 2000f
+                        val smartSymbolScale = (1f / zoom.pow(0.65f)).coerceIn(0.22f, 1.15f)
 
                         if (currentPhase != null) {
                             // 2. Circles
@@ -848,7 +858,8 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                             scope = this,
                                             symbol = targetSym.copy(x = ix, y = iy, rotationDeg = iRot),
                                             isSelected = false,
-                                            radarPulse = radarPulse
+                                            radarPulse = radarPulse,
+                                            symbolScale = smartSymbolScale
                                         )
                                     }
                                 }
@@ -861,7 +872,8 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                             scope = this,
                                             symbol = sym,
                                             isSelected = false,
-                                            radarPulse = radarPulse
+                                            radarPulse = radarPulse,
+                                            symbolScale = smartSymbolScale
                                         )
                                     }
                             } else {
@@ -871,7 +883,8 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                         scope = this,
                                         symbol = sym,
                                         isSelected = sym.id == uiState.selectedSymbolId,
-                                        radarPulse = radarPulse
+                                        radarPulse = radarPulse,
+                                        symbolScale = smartSymbolScale
                                     )
                                 }
                             }
@@ -966,20 +979,42 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                     }
                 }
 
-                // Zoom indicator pill
+                // Zoom indicator + quick zoom controls
                 Surface(
-                    color = Color.Black.copy(alpha = 0.55f),
-                    shape = RoundedCornerShape(16.dp),
+                    color = Color.Black.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(10.dp)
                 ) {
-                    Text(
-                        text = "${(zoom * 100).toInt()}% • ${scenario?.mapRealWidthMeters?.toInt() ?: 2000}m",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        IconButton(
+                            onClick = { zoom = (zoom / 1.35f).coerceIn(0.5f, 10.0f) },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(Icons.Default.ZoomOut, contentDescription = "Thu nhỏ", tint = Color.White, modifier = Modifier.size(16.dp))
+                        }
+                        Text(
+                            text = "${(zoom * 100).toInt()}% • ${scenario?.mapRealWidthMeters?.toInt() ?: 2000}m",
+                            color = StarYellow,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            modifier = Modifier.clickable {
+                                zoom = 1f
+                                pan = Offset.Zero
+                            }
+                        )
+                        IconButton(
+                            onClick = { zoom = (zoom * 1.35f).coerceIn(0.5f, 10.0f) },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(Icons.Default.ZoomIn, contentDescription = "Phóng to", tint = Color.White, modifier = Modifier.size(16.dp))
+                        }
+                    }
                 }
 
                 // Fullscreen floating exit & playback overlay
@@ -1075,7 +1110,8 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                     vm.setPlaying(!uiState.isPlaying)
                                 },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (uiState.isPlaying) TacticalRed else MilitaryGreenDark
+                                    containerColor = if (uiState.isPlaying) TacticalRed else MilitaryGreenDark,
+                                    contentColor = Color.White
                                 ),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 modifier = Modifier.height(34.dp)
@@ -1086,12 +1122,16 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text(if (uiState.isPlaying) "Dừng" else "Phát", fontSize = 12.sp)
+                                Text(if (uiState.isPlaying) "Dừng" else "Phát", fontSize = 12.sp, color = Color.White)
                             }
 
                             AssistChip(
                                 onClick = { vm.cyclePlaybackSpeed() },
                                 label = { Text("${uiState.playbackSpeed}x", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                colors = AssistChipDefaults.assistChipColors(
+                                    containerColor = Color(0xFFE8F5E9),
+                                    labelColor = MilitaryGreenDark
+                                ),
                                 modifier = Modifier.height(32.dp)
                             )
 
@@ -1117,10 +1157,15 @@ fun SandTableApp(vm: SandTableViewModel = viewModel()) {
                                 }
                                 AssistChip(
                                     onClick = { vm.addNextPhase() },
-                                    label = { Text("+ GĐ", fontSize = 11.sp) },
+                                    label = { Text("+ GĐ", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                                     leadingIcon = {
                                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                                     },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = Color(0xFFE8F5E9),
+                                        labelColor = MilitaryGreenDark,
+                                        leadingIconContentColor = MilitaryGreenDark
+                                    ),
                                     modifier = Modifier.height(32.dp)
                                 )
                             }

@@ -99,7 +99,7 @@ object MapTileDownloader {
         layer: OnlineMapLayer
     ): Result<RenderedMapPatch> = withContext(Dispatchers.IO) {
         try {
-            val z = zoom.coerceIn(8, 17)
+            val z = zoom.coerceIn(8, 18)
             val lat = centerLat.coerceIn(-85.0, 85.0)
             val lon = centerLon.coerceIn(-180.0, 180.0)
 

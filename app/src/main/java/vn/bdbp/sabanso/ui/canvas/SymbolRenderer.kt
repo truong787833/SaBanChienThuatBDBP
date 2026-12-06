@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.nativeCanvas
 import vn.bdbp.sabanso.data.AppConfig
 import vn.bdbp.sabanso.model.PlacedSymbol
@@ -148,12 +149,14 @@ object SymbolRenderer {
         scope: DrawScope,
         symbol: PlacedSymbol,
         isSelected: Boolean,
-        radarPulse: Float
+        radarPulse: Float,
+        symbolScale: Float = 1f
     ) = with(scope) {
         val center = Offset(symbol.x, symbol.y)
         val mainColor = if (symbol.type.faction == SymbolFaction.FRIENDLY) friendlyColor else targetColor
 
-        if (isSelected) {
+        scale(scaleX = symbolScale, scaleY = symbolScale, pivot = center) {
+            if (isSelected) {
             drawCircle(
                 color = Color(0xFFFBC02D),
                 radius = 42f,
@@ -285,6 +288,7 @@ object SymbolRenderer {
                     labelBgPaint
                 )
                 drawText(symbol.label, center.x, boxY + 21f, labelTextPaint)
+                }
             }
         }
     }

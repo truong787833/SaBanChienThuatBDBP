@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "buildNumber": 2,
-  "apkUrl": "https://github.com/truong787833/SaBanChienThuatBDBP/releases/download/v1.1.0/SaBanChienThuatBDBP-v1.1.0.apk",
-  "releaseNotes": "Nâng cấp v1.1.0: Bổ sung Trình tải bản đồ Địa hình (đường bình độ OpenTopoMap), Ảnh Vệ tinh (Esri) & Hành chính (OSM) lưu Offline kèm tự tính mét thực tế; Công cụ Chuẩn hóa tỷ lệ bằng 2 điểm trên ảnh bản đồ giấy/vệ tinh."
+  "version": "1.2.0",
+  "buildNumber": 3,
+  "apkUrl": "https://github.com/truong787833/SaBanChienThuatBDBP/releases/download/v1.2.0/SaBanChienThuatBDBP-v1.2.0.apk",
+  "releaseNotes": "Nâng cấp v1.2.0: Phóng to bản đồ tối đa 1000% (10x) kèm cụm nút + / - / 100% nổi trên sa bàn; tự động thu gọn kích thước ký hiệu khi phóng to để chấm chuẩn từng mét mà không bị che bản đồ; cho phép trượt bản đồ 1 ngón ngay khi đang ở chế độ Đặt ký hiệu; nâng mức tải bản đồ Offline lên Z18 và sửa độ tương phản chữ thanh dưới."
 }

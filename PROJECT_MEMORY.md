@@ -21,3 +21,4 @@
   - Build `assembleDebug` thành công (`BUILD SUCCESSFUL`), đóng gói `SaBanChienThuatBDBP-v1.0.0.apk` và kiểm thử giao diện thực tế trên máy ảo Android `HocLieuSo_Test`.
   - Phát hành mã nguồn & Release `v1.0.0` lên GitHub `https://github.com/truong787833/SaBanChienThuatBDBP`.
   - **Nâng cấp v1.1.0:** Bổ sung `MapTileDownloader.kt` & `OfflineMapDownloadDialog` (tải trực tiếp bản đồ Địa hình OpenTopoMap, Ảnh Vệ tinh Esri, Hành chính OSM lưu Offline kèm tự tính chiều rộng mét chuẩn Web Mercator) và `ToolMode.CALIBRATE_SCALE` + `ScaleCalibrationDialog` (chấm 2 điểm trên ảnh bản đồ giấy/vệ tinh để tự chuẩn hóa tỷ lệ mét).
+  - **Nâng cấp v1.2.0:** Mở rộng phóng to tối đa `10x` (`1000%`), thêm cụm nút `+ / - / %` trực tiếp trên sa bàn, co giãn ký hiệu thông minh theo zoom (`smartSymbolScale`), hỗ trợ pan 1 ngón ở chế độ Đặt ký hiệu, nâng tải bản đồ Offline lên `Z18`, sửa tương phản thanh dưới và thêm chống cache CDN OTA (`?t=...`).

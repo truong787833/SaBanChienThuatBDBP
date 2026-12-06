@@ -679,7 +679,7 @@ fun OfflineMapDownloadDialog(
                         }
                         Text("Z$zoom", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         IconButton(
-                            onClick = { if (zoom < 17) zoom++ },
+                            onClick = { if (zoom < 18) zoom++ },
                             modifier = Modifier.size(34.dp)
                         ) {
                             Icon(Icons.Default.ZoomIn, contentDescription = "Phóng to", modifier = Modifier.size(18.dp))
